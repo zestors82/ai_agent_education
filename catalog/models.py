@@ -3,7 +3,6 @@
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.db import models
-from django.db.models import Count, Sum
 
 
 class Category(models.Model):
@@ -51,7 +50,8 @@ class Product(models.Model):
     @property
     def ingredient_names(self):
         """재료 이름을 가나다순으로 최대 3개, 나머지는 '외 N개'로 줄인다. (요구사항 R3)"""
-        names = [i.name for i in self.ingredients.order_by("name")]
+        # .all()은 미리 가져온 값(prefetch)이 있으면 그것을 쓰고, 없으면 쿼리를 낸다. 정렬은 파이썬에서 한다.
+        names = sorted(i.name for i in self.ingredients.all())
         if len(names) <= 3:
             return ", ".join(names)
         return f"{', '.join(names[:3])} 외 {len(names) - 3}개"
@@ -59,23 +59,38 @@ class Product(models.Model):
     @property
     def stock_total(self):
         """영업 중인 매장의 재고만 더한다. 휴업 매장 재고는 팔 수 없으므로 빼야 한다. (요구사항 R4)"""
-        total = self.stocks.filter(store__is_open=True).aggregate(total=Sum("quantity"))["total"]
-        return total or 0
+        # 뷰가 영업 매장 재고만 open_stocks에 미리 담아 주면 그것을 쓰고, 없으면 직접 읽는다.
+        stocks = getattr(self, "open_stocks", None)
+        if stocks is None:
+            stocks = self.stocks.in_open_stores()
+        return sum(stock.quantity for stock in stocks)
 
     @property
     def rating_summary(self):
         """숨김 리뷰를 뺀 평균 별점을 소수 첫째 자리까지(둘째 자리에서 반올림) 보여 준다. (요구사항 R5)"""
-        agg = self.reviews.filter(is_hidden=False).aggregate(total=Sum("rating"), count=Count("id"))
-        if not agg["count"]:
+        # 뷰가 숨기지 않은 리뷰만 visible_reviews에 미리 담아 주면 그것을 쓰고, 없으면 직접 읽는다.
+        reviews = getattr(self, "visible_reviews", None)
+        if reviews is None:
+            reviews = self.reviews.filter(is_hidden=False)
+        ratings = [review.rating for review in reviews]
+        if not ratings:
             return "리뷰 없음"
-        average = (Decimal(agg["total"]) / Decimal(agg["count"])).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
-        return f"{average} ({agg['count']})"
+        average = (Decimal(sum(ratings)) / Decimal(len(ratings))).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+        return f"{average} ({len(ratings)})"
+
+
+class StockQuerySet(models.QuerySet):
+    def in_open_stores(self):
+        """영업 중인 매장의 재고만. 휴업 매장 재고는 팔 수 없다. (요구사항 R4)"""
+        return self.filter(store__is_open=True)
 
 
 class Stock(models.Model):
     store = models.ForeignKey(Store, on_delete=models.CASCADE, related_name="stocks")
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="stocks")
     quantity = models.PositiveIntegerField()
+
+    objects = StockQuerySet.as_manager()
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["store", "product"], name="unique_stock_per_store")]
