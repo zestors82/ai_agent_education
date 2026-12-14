@@ -37,5 +37,5 @@
 | F-PICKUP-005 | 한 번에 1~10개만 받는다 | reservations/views.py:reservation_new | T-PICKUP-005-FUNC-001 → test_rp5_quantity_one_to_ten | 문제 3 · RP5 |
 | F-PICKUP-006 | 같은 시각에 몰린 예약이 하루 한도를 넘으면 남은 수량을 안내하고 거절한다 | reservations/views.py:reservation_new · reservations/models.py:DailyCapacity | T-PICKUP-006-FUNC-001 → test_rp6_same_time_over_daily_limit_shows_remaining | 문제 3 · RP6 |
 | F-PICKUP-007 | 여러 규칙을 함께 어기면 우선순위가 가장 높은 안내 하나만 보인다 | reservations/views.py:reservation_new | T-PICKUP-007-FUNC-001 → test_prio_highest_priority_message_only | 문제 3 · PRIO |
-| F-PICKUP-008 | 휴무 요일에는 거절하고, 휴무가 아닌 요일에는 받는다 | reservations/views.py:reservation_new · reservations/models.py:PickupSetting | T-PICKUP-008-REG-001 → test_c1_closed_weekday_rejected_other_days_accepted | 문제 3 · C1 |
-| F-PICKUP-009 | 하루 한도는 시각이 달라도 그날 합계로 센다 | reservations/views.py:reservation_new · reservations/models.py:DailyCapacity | T-PICKUP-009-REG-001 → test_c2_daily_limit_counts_whole_day_total | 문제 3 · C2 |
+| F-PICKUP-008 | 휴무 요일에는 거절하고, 휴무가 아닌 요일에는 받는다 | reservations/views.py:reservation_new · reservations/models.py:PickupSetting | T-PICKUP-008-REG-001 → test_c1_closed_weekday_rejected_other_days_accepted ; T-PICKUP-008-FUNC-001 → test_c1_other_stores_closed_weekday | 문제 3 · C1 |
+| F-PICKUP-009 | 하루 한도는 시각이 달라도 그날 합계로 센다 | reservations/views.py:reservation_new · reservations/models.py:DailyCapacity | T-PICKUP-009-REG-001 → test_c2_daily_limit_counts_whole_day_total ; T-PICKUP-009-FUNC-001 → test_c2_limit_is_per_store ; T-PICKUP-009-FUNC-002 → test_c2_limit_day_is_seoul_date | 문제 3 · C2 |
